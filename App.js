@@ -1,9 +1,12 @@
+if (__DEV__) {
+  global._IS_FABRIC = false;
+}
+import 'react-native-gesture-handler';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import Inicio from './Pantallas/Inicio';
 import Menu from './Pantallas/Menu';
-import JuegoSonido from './Pantallas/JuegoSonido';
 import JuegoColor from './Pantallas/JuegoColor';
 import JuegoContar from './Pantallas/JuegoContar';
 import JuegoBurbujas from './Pantallas/JuegoBurbuja';
@@ -14,6 +17,7 @@ const Stack = createNativeStackNavigator();
 
 export default function App() {
   return (
+     <GestureHandlerRootView style={{ flex: 1 }}>
     <EstrellasProvider>
 
       <NavigationContainer>
@@ -31,11 +35,6 @@ export default function App() {
           <Stack.Screen
             name="Menu"
             component={Menu}
-          />
-
-          <Stack.Screen
-            name="Sonidos"
-            component={JuegoSonido}
           />
 
           <Stack.Screen
@@ -58,5 +57,6 @@ export default function App() {
       </NavigationContainer>
 
     </EstrellasProvider>
+    </GestureHandlerRootView>
   );
 }

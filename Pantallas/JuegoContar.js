@@ -1,234 +1,243 @@
-import React, {
-  useState,
-  useEffect,
-  useContext,
-  useRef
-} from 'react';
+import React, { useState, useEffect } from "react";
+import { View, StyleSheet, Text, TouchableOpacity } from "react-native";
 
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  Alert,
-  Animated
-} from 'react-native';
+import Garden from "../components/Garden";
+import GameObject from "../components/GameObject";
+import MagnifyingGlass from "../components/MagnifyingGlass";
 
-import { EstrellasContext } from '../context/EstrellasContext';
+import { isNear } from "../utils/gameUtils";
+import level1 from "../data/contar/level1";
 
-export default function JuegoContar({ navigation }) {
+export default function JuegoContar() {
 
-  const [cantidadCorrecta, setCantidadCorrecta] = useState(1);
-  const [opciones, setOpciones] = useState([]);
+    // ============================
+    // ESTADOS
+    // ============================
 
-  const {
-    estrellas,
-    agregarEstrella
-  } = useContext(EstrellasContext);
+    const [gardenSize, setGardenSize] = useState({ width: 0, height: 0 });
 
-  // ⭐ ANIMACIÓN
-  const escalaEstrella = useRef(
-    new Animated.Value(0)
-  ).current;
+    const [gardenPosition, setGardenPosition] = useState({ x: 0, y: 0 });
 
-  const [mostrarEstrella, setMostrarEstrella] =
-    useState(false);
+    const [objects, setObjects] = useState(level1.objects);
 
-  function animarEstrella() {
+    const [lensPosition, setLensPosition] = useState({ x: 0, y: 0 });
 
-    setMostrarEstrella(true);
+    const [options, setOptions] = useState([]);
 
-    escalaEstrella.setValue(0);
+    const [showResult, setShowResult] = useState(false);
 
-    Animated.sequence([
+    const [isCorrect, setIsCorrect] = useState(null);
 
-      Animated.timing(escalaEstrella, {
-        toValue: 1.5,
-        duration: 500,
-        useNativeDriver: true
-      }),
+    // 🔥 conteo FIJO (no cambia aunque encuentres insectos)
+    const [totalAnimals] = useState(level1.objects.length);
 
-      Animated.timing(escalaEstrella, {
-        toValue: 0,
-        duration: 500,
-        useNativeDriver: true
-      })
+    // ============================
+    // GENERAR OPCIONES
+    // ============================
 
-    ]).start(() => {
-      setMostrarEstrella(false);
-    });
-  }
+    function generateOptions(correct) {
 
-  function nuevaRonda() {
+        const opts = new Set();
+        opts.add(correct);
 
-    const correcta = Math.floor(Math.random() * 5) + 1;
+        while (opts.size < 4) {
+            const random = correct + Math.floor(Math.random() * 5 - 2);
+            if (random > 0) opts.add(random);
+        }
 
-    let opcionesTemp = [correcta];
-
-    while (opcionesTemp.length < 3) {
-
-      const numero = Math.floor(Math.random() * 5) + 1;
-
-      if (!opcionesTemp.includes(numero)) {
-        opcionesTemp.push(numero);
-      }
+        return Array.from(opts).sort(() => Math.random() - 0.5);
     }
 
-    opcionesTemp.sort(() => Math.random() - 0.5);
+    // ============================
+    // INICIALIZAR OPCIONES
+    // ============================
 
-    setCantidadCorrecta(correcta);
-    setOpciones(opcionesTemp);
-  }
+    useEffect(() => {
+        setOptions(generateOptions(totalAnimals));
+    }, []);
 
-  useEffect(() => {
-    nuevaRonda();
-  }, []);
+    // ============================
+    // DETECTAR INSECTOS
+    // ============================
 
-  function verificarRespuesta(numero) {
+    function checkInsects(lensX, lensY) {
 
-    if (numero === cantidadCorrecta) {
+        if (gardenSize.width === 0 || gardenSize.height === 0) return;
 
-      Alert.alert(
-        '¡Correcto! 🎉',
-        'Muy bien',
-        [
-          {
-            text: 'OK',
-            onPress: () => {
+        const adjustedX = lensX - gardenPosition.x;
+        const adjustedY = lensY - gardenPosition.y;
 
-              agregarEstrella();
-              animarEstrella();
-              nuevaRonda();
+        setObjects((prev) => {
 
-            }
-          }
-        ]
-      );
+            let changed = false;
 
-    } else {
+            const updated = prev.map((item) => {
 
-      Alert.alert(
-        'Incorrecto 😢',
-        'Cuenta nuevamente'
-      );
+                if (item.found) return item;
+
+                const objectX = item.x * gardenSize.width;
+                const objectY = item.y * gardenSize.height;
+
+                if (isNear(adjustedX, adjustedY, objectX, objectY, 70)) {
+                    changed = true;
+                    return { ...item, found: true };
+                }
+
+                return item;
+            });
+
+            return changed ? updated : prev;
+        });
     }
-  }
 
-  return (
-    <View style={styles.container}>
+    // ============================
+    // RESPUESTA DEL JUGADOR
+    // ============================
 
-      {/* ⭐ ESTRELLA ANIMADA */}
-      {mostrarEstrella && (
-        <Animated.Text
-          style={[
-            styles.estrellaAnimada,
-            {
-              transform: [
-                { scale: escalaEstrella }
-              ]
-            }
-          ]}
-        >
-          ⭐
-        </Animated.Text>
-      )}
+    function checkAnswer(selected) {
 
-      <Text style={styles.titulo}>
-        ¿Cuántos animales hay?
-      </Text>
+        setIsCorrect(selected === totalAnimals);
+        setShowResult(true);
+    }
 
-      <Text style={styles.estrellas}>
-        ⭐ {estrellas}
-      </Text>
+    // ============================
+    // RENDER
+    // ============================
 
-      <Text style={styles.animales}>
-        {'🐶 '.repeat(cantidadCorrecta)}
-      </Text>
+    return (
 
-      {opciones.map((opcion, index) => (
-        <TouchableOpacity
-          key={index}
-          style={styles.boton}
-          onPress={() => verificarRespuesta(opcion)}
-        >
-          <Text style={styles.textoBoton}>
-            {opcion}
-          </Text>
-        </TouchableOpacity>
-      ))}
+        <View style={styles.container}>
 
-      <TouchableOpacity
-        style={styles.volver}
-        onPress={() => navigation.navigate('Menu')}
-      >
-        <Text style={styles.textoVolver}>
-          ⬅ Volver al menú
-        </Text>
-      </TouchableOpacity>
+            {/* 🌿 JARDÍN */}
+            <Garden
+                source={level1.background}
+                onSizeChange={setGardenSize}
+                onPositionChange={setGardenPosition}
+            >
 
-    </View>
-  );
-}
+                {gardenSize.width > 0 &&
+                    objects.map((item) => {
 
-const styles = StyleSheet.create({
+                        const centerX = item.x * gardenSize.width;
+                        const centerY = item.y * gardenSize.height;
 
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    backgroundColor: '#E8F5E9',
-    paddingTop: 50
-  },
+                        const lensX = lensPosition.x - gardenPosition.x;
+                        const lensY = lensPosition.y - gardenPosition.y;
 
-  titulo: {
-    fontSize: 28,
-    fontWeight: 'bold'
-  },
+                        const visible = isNear(
+                            lensX,
+                            lensY,
+                            centerX,
+                            centerY,
+                            90
+                        );
 
-  estrellas: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    marginTop: 15
-  },
+                        return (
+                            <GameObject
+                                key={item.id}
+                                type={item.type}
+                                centerX={centerX}
+                                centerY={centerY}
+                                found={item.found}
+                                visible={visible}
+                            />
+                        );
+                    })}
+            </Garden>
 
-  animales: {
-    fontSize: 50,
-    marginVertical: 40,
-    textAlign: 'center'
-  },
+            {/* 🔍 LUPA */}
+            <MagnifyingGlass
+                gardenSource={level1.background}
+                onMove={(x, y) => {
+                    setLensPosition({ x, y });
+                    checkInsects(x, y);
+                }}
+            />
 
-  boton: {
-    width: '60%',
-    backgroundColor: '#2196F3',
-    padding: 15,
-    borderRadius: 15,
-    marginVertical: 10
-  },
+            {/* 🎯 OPCIONES 2x2 */}
+            <View style={styles.optionsContainer}>
+                {options.map((opt, index) => (
+                    <TouchableOpacity
+                        key={index}
+                        style={styles.optionButton}
+                        onPress={() => checkAnswer(opt)}
+                    >
+                        <Text style={styles.optionText}>{opt}</Text>
+                    </TouchableOpacity>
+                ))}
+            </View>
 
-  textoBoton: {
-    color: 'white',
-    fontSize: 24,
-    textAlign: 'center',
-    fontWeight: 'bold'
-  },
+            {/* 🎉 RESULTADO */}
+            {showResult && (
+                <View style={styles.modal}>
+                    <Text style={styles.modalText}>
+                        {isCorrect ? "🎉 ¡Correcto!" : "❌ Intenta otra vez"}
+                    </Text>
 
-  volver: {
-    marginTop: 30,
-    backgroundColor: '#FF9800',
-    padding: 12,
-    borderRadius: 12
-  },
+                    <TouchableOpacity
+                        style={styles.modalButton}
+                        onPress={() => setShowResult(false)}
+                    >
+                        <Text style={{ color: "white" }}>
+                            Continuar
+                        </Text>
+                    </TouchableOpacity>
+                </View>
+            )}
 
-  textoVolver: {
-    color: 'white',
-    fontSize: 18,
-    fontWeight: 'bold'
-  },
+        </View>
+    );
+}const styles = StyleSheet.create({
 
-  estrellaAnimada: {
-    position: 'absolute',
-    top: '40%',
-    fontSize: 120,
-    zIndex: 999
-  }
+    container: {
+        flex: 1,
+    },
 
+    optionsContainer: {
+        position: "absolute",
+        bottom: 30,
+        width: "100%",
+        flexDirection: "row",
+        flexWrap: "wrap",
+        justifyContent: "center",
+    },
+
+    optionButton: {
+        width: "40%",
+        margin: 10,
+        padding: 18,
+        backgroundColor: "#4CAF50",
+        borderRadius: 12,
+        alignItems: "center",
+    },
+
+    optionText: {
+        fontSize: 22,
+        color: "white",
+        fontWeight: "bold",
+    },
+
+    modal: {
+        position: "absolute",
+        top: "35%",
+        left: "10%",
+        right: "10%",
+        backgroundColor: "white",
+        padding: 30,
+        borderRadius: 20,
+        alignItems: "center",
+        zIndex: 9999,
+    },
+
+    modalText: {
+        fontSize: 22,
+        marginBottom: 20,
+        fontWeight: "bold",
+    },
+
+    modalButton: {
+        backgroundColor: "#2196F3",
+        padding: 12,
+        borderRadius: 10,
+    },
 });

@@ -26,15 +26,6 @@ export default function Menu({ navigation }) {
 
       <TouchableOpacity
         style={styles.boton}
-        onPress={() => navigation.navigate('Sonidos')}
-      >
-        <Text style={styles.texto}>
-          🐄 Sonidos de Animales
-        </Text>
-      </TouchableOpacity>
-
-      <TouchableOpacity
-        style={styles.boton}
         onPress={() => navigation.navigate('Colores')}
       >
         <Text style={styles.texto}>
@@ -70,7 +61,7 @@ const styles = StyleSheet.create({
     flex:1,
     justifyContent:'center',
     alignItems:'center',
-    backgroundColor:'#FFF6D5'
+    backgroundColor:'rgb(160, 240, 236)'
   },
 
   titulo:{
