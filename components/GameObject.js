@@ -2,7 +2,7 @@ import React from "react";
 import { StyleSheet } from "react-native";
 import { Image } from "expo-image";
 
-const SIZE = 35;
+const SIZE = 80; //tamaño de los animales
 
 const images = {
     ladybug: require("../assets/Imagenes/ladybug.png"),

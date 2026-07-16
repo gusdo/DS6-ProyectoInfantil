@@ -1,4 +1,5 @@
 const level1 = {
+
     background: require("../../assets/Imagenes/jardin1.png"),
 
     objects: [
@@ -9,6 +10,7 @@ const level1 = {
             y: 0.35,
             found: false,
         },
+
         {
             id: 2,
             type: "ant",
@@ -16,13 +18,14 @@ const level1 = {
             y: 0.40,
             found: false,
         },
+
         {
-            id: 3,
-            type: "worm",
-            x: 0.55,
-            y: 0.80,
-            found: false,
-        }
+    id: 3,
+    type: "worm",
+    x: 0.50,
+    y: 0.65,
+    found: false,
+}
     ]
 };
 
