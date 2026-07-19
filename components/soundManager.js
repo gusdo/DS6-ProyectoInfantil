@@ -17,12 +17,18 @@ export async function ensureAudioMode() {
 
     try {
         await Audio.setAudioModeAsync({
-            allowsRecordingIOS: false,
-            playsInSilentModeIOS: true,
-            shouldDuckAndroid: true,
-            playThroughEarpieceAndroid: false,
-            staysActiveInBackground: false,
-        });
+
+    allowsRecordingIOS: false,
+
+    playsInSilentModeIOS: true,
+
+    shouldDuckAndroid: false,
+
+    playThroughEarpieceAndroid: false,
+
+    staysActiveInBackground: false,
+
+});
 
         audioModeInitialized = true;
     } catch (err) {
@@ -41,21 +47,38 @@ async function playPreloadedSound(pre) {
     }
 }
 export async function playSound(type) {
+
     const soundFile = sounds[type];
+
     if (!soundFile) return;
 
+
     try {
-        const { sound } = await Audio.Sound.createAsync(soundFile);
 
-        await sound.playAsync();
-
-        sound.setOnPlaybackStatusUpdate((status) => {
-            if (status.didJustFinish) {
-                sound.unloadAsync().catch(() => {});
+        const { sound } = await Audio.Sound.createAsync(
+            soundFile,
+            {
+                volume:1,
+                shouldPlay:true,
             }
+        );
+
+
+        sound.setOnPlaybackStatusUpdate((status)=>{
+
+            if(status.didJustFinish){
+
+                sound.unloadAsync();
+
+            }
+
         });
 
-    } catch (error) {
+
+    } catch(error){
+
         console.warn("[soundManager]", error);
+
     }
+
 }
