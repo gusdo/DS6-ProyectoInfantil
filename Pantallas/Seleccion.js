@@ -1,4 +1,5 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   View,
   Text,
@@ -38,14 +39,29 @@ const games = [
 
 export default function Seleccion({ navigation }) {
   const titleAnim = useRef(new Animated.Value(0)).current;
+  const [nombre, setNombre] = useState("");
 
-  useEffect(() => {
-    Animated.spring(titleAnim, {
-      toValue: 1,
-      friction: 6,
-      useNativeDriver: true,
-    }).start();
-  }, []);
+useEffect(() => {
+  Animated.spring(titleAnim, {
+    toValue: 1,
+    friction: 6,
+    useNativeDriver: true,
+  }).start();
+
+  cargarNombre();
+}, []);
+
+const cargarNombre = async () => {
+  try {
+    const valor = await AsyncStorage.getItem("nombreUsuario");
+
+    if (valor) {
+      setNombre(valor);
+    }
+  } catch (e) {
+    console.log(e);
+  }
+};
 
   return (
     <ImageBackground
@@ -53,54 +69,76 @@ export default function Seleccion({ navigation }) {
       resizeMode="cover"
       style={styles.background}
     >
-      <View style={styles.overlay}>
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => navigation.navigate("Home")}
-        >
-          <Ionicons
-            name="arrow-back"
-            size={25}
-            color="white"
-          />
+        <View style={styles.overlay}>
 
-          <Text style={styles.backText}>
-            Volver
-          </Text>
-        </TouchableOpacity>
+<ScrollView
+  showsVerticalScrollIndicator={false}
+  contentContainerStyle={styles.container}
+>
 
-        <Animated.Text
-          style={[
-            styles.title,
-            {
-              opacity: titleAnim,
-              transform: [
-                {
-                  translateY: titleAnim.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [-40, 0],
-                  }),
-                },
-              ],
-            },
-          ]}
-        >
-          Elige tu Juego 🎮
-        </Animated.Text>
+  <TouchableOpacity
+    style={styles.backButton}
+    onPress={() => navigation.navigate("Home")}
+  >
+    <Ionicons
+      name="arrow-back"
+      size={25}
+      color="white"
+    />
 
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.gamesContainer}
-        >
-          {games.map((game) => (
-            <GameCard
-              key={game.id}
-              game={game}
-              onPress={() => navigation.navigate(game.screen)}
-            />
-          ))}
-        </ScrollView>
-      </View>
+    <Text style={styles.backText}>
+      Volver
+    </Text>
+  </TouchableOpacity>
+
+  <View style={styles.welcomeCard}>
+    <Text style={styles.welcomeEmoji}>
+      🌈✨
+    </Text>
+
+    <Text style={styles.welcomeTitle}>
+      ¡Hola, {nombre || "Amiguito"}! 👋
+    </Text>
+
+    <Text style={styles.welcomeSubtitle}>
+      ¿Qué quieres jugar hoy?
+    </Text>
+  </View>
+
+  <Animated.Text
+    style={[
+      styles.title,
+      {
+        opacity: titleAnim,
+        transform: [
+          {
+            translateY: titleAnim.interpolate({
+              inputRange: [0, 1],
+              outputRange: [-40, 0],
+            }),
+          },
+        ],
+      },
+    ]}
+  >
+    Elige tu Juego 🎮
+  </Animated.Text>
+
+  {games.map((game) => (
+  <View
+    key={game.id}
+    style={{ marginBottom: 25 }}
+  >
+    <GameCard
+      game={game}
+      onPress={() => navigation.navigate(game.screen)}
+    />
+  </View>
+))}
+
+</ScrollView>
+  </View>
+
     </ImageBackground>
   );
 }
@@ -110,10 +148,8 @@ const styles = StyleSheet.create({
   },
 
   overlay: {
-    flex: 1,
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    backgroundColor: "rgba(0,0,0,0.25)",
+flex: 1,
+  backgroundColor: "rgba(0,0,0,0.25)"
   },
 
   backButton: {
@@ -140,8 +176,8 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     color: "#FFF",
     textAlign: "center",
-    marginTop: 15,
-    marginBottom: 15,
+    marginTop: 20,
+    marginBottom: 25,
 
     textShadowColor: "rgba(0,0,0,0.4)",
     textShadowOffset: {
@@ -150,10 +186,40 @@ const styles = StyleSheet.create({
     },
     textShadowRadius: 8,
   },
+  container: {
+paddingHorizontal: 20,
+  paddingBottom: 50,
+},
+  welcomeCard: {
+  backgroundColor: "rgba(255,255,255,0.95)",
+  borderRadius: 28,
+  paddingVertical: 18,
+  paddingHorizontal: 20,
+  marginTop: 10,
+  marginBottom: 20,
 
-  gamesContainer: {
-    paddingTop:10,
-  paddingBottom:50,
-  gap:25,
-  },
+  borderWidth: 4,
+  borderColor: "#FFD93D",
+
+  alignItems: "center",
+
+  elevation: 8,
+},
+
+welcomeEmoji: {
+  fontSize: 26,
+  marginBottom: 4,
+},
+
+welcomeTitle: {
+  fontSize: 28,
+  fontWeight: "bold",
+  color: "#6C4CF1",
+},
+welcomeSubtitle: {
+  marginTop: 5,
+  fontSize: 18,
+  color: "#555",
+  fontWeight: "600",
+},
 });

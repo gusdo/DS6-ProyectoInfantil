@@ -1,4 +1,5 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
+
 import {
   Animated,
   ImageBackground,
@@ -7,7 +8,10 @@ import {
   Text,
   TouchableOpacity,
   View,
+  TextInput,
 } from "react-native";
+
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
@@ -25,11 +29,36 @@ function Home({ navigation }) {
   const logoPulse = useRef(new Animated.Value(1)).current;
   const titleOpacity = useRef(new Animated.Value(0)).current;
   const buttonTranslate = useRef(new Animated.Value(40)).current;
+  const [nombre, setNombre] = useState("");
+  const cargarNombre = async () => {
+  try {
+    const guardado = await AsyncStorage.getItem("nombreUsuario");
 
+    if (guardado) {
+      setNombre(guardado);
+    }
+  } catch (e) {
+    console.log(e);
+  }
+};
+const guardarNombre = async () => {
+  try {
+    const nombreLimpio = nombre.trim();
+
+    if (!nombreLimpio) return;
+
+    await AsyncStorage.setItem("nombreUsuario", nombreLimpio);
+
+    navigation.navigate("Seleccion");
+  } catch (e) {
+    console.log(e);
+  }
+};
   // Combinamos ambas escalas multiplicándolas para que coexistan perfectamente
   const combinedLogoScale = Animated.multiply(logoScale, logoPulse);
 
   useEffect(() => {
+    cargarNombre();
     // 1. Animación de entrada secuencial y paralela
     Animated.sequence([
       Animated.spring(logoScale, {
@@ -101,7 +130,20 @@ function Home({ navigation }) {
             <Text style={styles.title}>KidsPark</Text>
             <Text style={styles.subtitle}>¡Aprender jugando es divertido!</Text>
           </Animated.View>
+<View style={styles.inputContainer}>
+  <Text style={styles.inputLabel}>
+    ¿Cómo te llamas?
+  </Text>
 
+  <TextInput
+    placeholder="Escribe tu nombre..."
+    placeholderTextColor="#999"
+    value={nombre}
+    onChangeText={setNombre}
+    maxLength={20}
+    style={styles.input}
+  />
+</View>
           <Animated.View
             style={{
               opacity: titleOpacity,
@@ -110,7 +152,7 @@ function Home({ navigation }) {
           >
             <TouchableOpacity
               style={styles.button}
-              onPress={() => navigation.navigate("Seleccion")}
+              onPress={guardarNombre}
             >
               <Text style={styles.buttonText}>Empezar</Text>
             </TouchableOpacity>
@@ -191,4 +233,29 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     color: "#6C4CF1",
   },
+  inputContainer: {
+  width: "100%",
+  alignItems: "center",
+  marginBottom: 35,
+},
+
+inputLabel: {
+  fontSize: 20,
+  fontWeight: "bold",
+  color: "#FFF",
+  marginBottom: 10,
+},
+
+input: {
+  width: "85%",
+  backgroundColor: "#FFF",
+  borderRadius: 30,
+  paddingHorizontal: 20,
+  paddingVertical: 14,
+  fontSize: 20,
+  textAlign: "center",
+  borderWidth: 3,
+  borderColor: "#FFD54F",
+  elevation: 6,
+},
 });
